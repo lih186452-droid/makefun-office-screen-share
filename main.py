@@ -5,7 +5,7 @@ ENTRY = "My boss shared his screen to 180 people, Googled 'how to tell if your b
 
 
 def write_entry() -> Path:
-    """Write the entry to /output, falling back to this repo's output folder."""
+    """Write the unchanged entry to /output, or use a local fallback on I/O errors."""
     primary = Path("/output/entry.txt")
     try:
         primary.parent.mkdir(parents=True, exist_ok=True)
@@ -13,8 +13,11 @@ def write_entry() -> Path:
         return primary
     except OSError:
         fallback = Path(__file__).resolve().parent / "output" / "entry.txt"
-        fallback.parent.mkdir(parents=True, exist_ok=True)
-        fallback.write_text(ENTRY, encoding="utf-8")
+        try:
+            fallback.parent.mkdir(parents=True, exist_ok=True)
+            fallback.write_text(ENTRY, encoding="utf-8")
+        except OSError as error:
+            raise OSError(f"Could not write entry to {primary} or {fallback}") from error
         return fallback
 
 
